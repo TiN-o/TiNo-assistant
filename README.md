@@ -1,4 +1,4 @@
-# TeddyBird
+# TiNo
 
 A lightweight, offline desktop companion for Windows 11, featuring TiNo the chick.
 

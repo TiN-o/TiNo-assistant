@@ -6,6 +6,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from core.activity_detector import ActivityDetector, load_enabled, save_enabled
+from core.fullscreen import is_fullscreen
 from core.system_monitor import Monitor, load_limits, read_system, summary
 from interface.scan_window import DesktopScanner
 from interface.tidy_window import show_tidy, undo_tidy
@@ -61,12 +62,36 @@ def main() -> int:
     sleep = menu.addAction("Sleep")
     sleep.setCheckable(True)
     menu.addSeparator()
-    menu.addAction("Quit TeddyBird", app.quit)
+    menu.addAction("Quit TiNo", app.quit)
+
+    wanted = True  # False when the user chose Hide
+    stepped_aside = False
+    held: list[str] = []  # warnings waiting for full screen to end
+
+    def apply_visibility() -> None:
+        tino.setVisible(wanted and not stepped_aside)
+        if not tino.isVisible():
+            bubble.hide()
 
     def toggle_visibility() -> None:
-        tino.setVisible(not tino.isVisible())
-        bubble.hide()
-        visibility.setText("Hide TiNo" if tino.isVisible() else "Show TiNo")
+        nonlocal wanted
+        wanted = not wanted
+        visibility.setText("Hide TiNo" if wanted else "Show TiNo")
+        apply_visibility()
+
+    def check_fullscreen() -> None:
+        nonlocal stepped_aside
+        busy = is_fullscreen(int(tino.winId()))
+        if busy == stepped_aside:
+            return
+        stepped_aside = busy
+        apply_visibility()
+        if not busy and held:
+            say("\n".join(held), "alert")
+            held.clear()
+
+    screen_timer = QTimer(app)
+    screen_timer.timeout.connect(check_fullscreen)
 
     def say(text: str, mood: str = "thinking") -> None:
         tino.react(mood)
@@ -86,7 +111,10 @@ def main() -> int:
             return
         timer.setInterval(5000 if reading.plugged else 15000)
         if messages:
-            say("\n".join(messages), "alert")
+            if stepped_aside:
+                held.extend(messages)
+            else:
+                say("\n".join(messages), "alert")
 
     def set_sleep(asleep: bool) -> None:
         tino.set_sleeping(asleep)
@@ -127,7 +155,7 @@ def main() -> int:
     sleep.toggled.connect(set_sleep)
 
     tray = QSystemTrayIcon(QIcon(draw_tino()), app)
-    tray.setToolTip("TeddyBird")
+    tray.setToolTip("TiNo")
     tray.setContextMenu(menu)
     tray.show()
 
@@ -135,6 +163,7 @@ def main() -> int:
     tino.react("happy", 3000)  # a short hello
     read_system()  # the first CPU value is meaningless, so discard it
     timer.start(5000)
+    screen_timer.start(2000)
     if detect.isChecked():
         detector.start()
     log.info("TeddyBird started")
