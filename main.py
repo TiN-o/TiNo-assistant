@@ -18,6 +18,9 @@ from utils.logger import setup_logging
 
 
 def main() -> int:
+    if "--startup" in sys.argv:
+        import time
+        time.sleep(30)  # let Windows finish signing in first
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)  # hiding TiNo must not quit the app
     log = setup_logging()

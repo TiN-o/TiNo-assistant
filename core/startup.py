@@ -11,10 +11,10 @@ SHORTCUT = (Path(os.environ.get("APPDATA", Path.home()))
 
 def command() -> str:
     if getattr(sys, "frozen", False):  # packaged as TiNo.exe
-        return f'"{sys.executable}"'
+         return f'"{sys.executable}" --startup'
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     main = Path(__file__).resolve().parent.parent / "main.py"
-    return f'"{pythonw}" "{main}"'
+    return f'"{pythonw}" "{main}" --startup'
 
 
 def is_enabled() -> bool:
