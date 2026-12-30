@@ -1,0 +1,18 @@
+# TeddyBird
+
+A lightweight, offline desktop companion for Windows 11, featuring TiNo the chick.
+
+## Features (Phase 1)
+Floating, draggable mascot; right-click menu; tray icon; hide/show; sleep look; local log.
+
+## Run (PowerShell)
+    python -m venv .venv
+    .\.venv\Scripts\python -m pip install -r requirements.txt
+    .\.venv\Scripts\python main.py
+
+## Artwork
+Add `idle.png` and `sleeping.png` to `assets/mascot/` to replace the drawn placeholder.
+
+## Known limitations
+No system monitoring or app detection yet. Position is not remembered.
+TiNo does not yet step aside for full-screen apps. Logs: `%LOCALAPPDATA%\TeddyBird`.
