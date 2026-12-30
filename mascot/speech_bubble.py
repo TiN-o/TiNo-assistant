@@ -8,6 +8,7 @@ class SpeechBubble(QLabel):
     def __init__(self) -> None:
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setAttribute(Qt.WA_ShowWithoutActivating)  # never steal typing focus
+        self.setTextFormat(Qt.PlainText)  # window titles are not markup
         self.setWordWrap(True)
         self.setMaximumWidth(240)
         self.setStyleSheet("background:#fff8dc; color:#3b2a14; border:2px solid #f28c28;"

@@ -5,6 +5,7 @@ from PySide6.QtCore import QDir, QLockFile, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from core.activity_detector import ActivityDetector, load_enabled, save_enabled
 from core.system_monitor import Monitor, load_limits, read_system, summary
 from mascot.bird import TiNo, draw_tino
 from mascot.speech_bubble import SpeechBubble
@@ -26,6 +27,11 @@ def main() -> int:
     bubble = SpeechBubble()
     monitor = Monitor(load_limits())
     readings = menu.addAction("Show readings")
+    detector = ActivityDetector()
+    current_app = menu.addAction("Show current app")
+    detect = menu.addAction("Detect apps")
+    detect.setCheckable(True)
+    detect.setChecked(load_enabled())
     visibility = menu.addAction("Hide TiNo")
     sleep = menu.addAction("Sleep")
     sleep.setCheckable(True)
@@ -60,11 +66,36 @@ def main() -> int:
         tino.set_sleeping(asleep)
         if asleep:
             timer.stop()
+            detector.stop()
             bubble.hide()
         else:
             timer.start()
+            if detect.isChecked():
+                detector.start()
+
+    def set_detection(enabled: bool) -> None:
+        if enabled and not sleep.isChecked():
+            detector.start()
+        elif not enabled:
+            detector.stop()
+        try:
+            save_enabled(enabled)
+        except OSError:
+            log.exception("Could not save the app detection setting")
+
+    def show_current_app() -> None:
+        if not detect.isChecked():
+            say("App detection is off.")
+        elif detector.current is None:
+            say("I haven't seen an app yet.")
+        else:
+            name, title = detector.current
+            say(f"{name}\n{title[:80]}")
 
     timer.timeout.connect(poll)
+    detect.toggled.connect(set_detection)
+    current_app.triggered.connect(show_current_app)
+    app.aboutToQuit.connect(detector.stop)
     readings.triggered.connect(lambda: say(summary(read_system())))
     visibility.triggered.connect(toggle_visibility)
     sleep.toggled.connect(set_sleep)
@@ -77,6 +108,8 @@ def main() -> int:
     tino.show()
     read_system()  # the first CPU value is meaningless, so discard it
     timer.start(5000)
+    if detect.isChecked():
+        detector.start()
     log.info("TeddyBird started")
     code = app.exec()
     log.info("TeddyBird stopped")
