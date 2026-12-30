@@ -6,3 +6,4 @@
 - Phase 3: foreground app detection (memory only) with an off switch.
 - Phase 4 (part 1): read-only Desktop scan with duplicate detection.
 - Phase 4 (part 2): tidy preview, confirmation and undo.
+- TiNo artwork: six expressions linked to app events.

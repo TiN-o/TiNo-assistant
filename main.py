@@ -35,16 +35,23 @@ def main() -> int:
     detect.setCheckable(True)
     detect.setChecked(load_enabled())
     scanner = DesktopScanner(app)
-    menu.addAction("Scan Desktop", scanner.start)
+    def start_scan() -> None:
+        tino.react("working", 0)
+        scanner.start()
+
+    scanner.worker.done.connect(lambda _: tino.react("happy", 4000))
+    menu.addAction("Scan Desktop", start_scan)
     app.aboutToQuit.connect(scanner.stop)
     tidy_actions = []
 
     def run_alone(task) -> None:  # one tidy or undo window at a time
         for action in tidy_actions:
             action.setEnabled(False)
+        tino.react("working", 0)
         try:
             task()
         finally:
+            tino.react("happy", 4000)
             for action in tidy_actions:
                 action.setEnabled(True)
 
@@ -61,7 +68,8 @@ def main() -> int:
         bubble.hide()
         visibility.setText("Hide TiNo" if tino.isVisible() else "Show TiNo")
 
-    def say(text: str) -> None:
+    def say(text: str, mood: str = "thinking") -> None:
+        tino.react(mood)
         if tino.isVisible():
             bubble.say(text, tino)
         else:
@@ -78,7 +86,7 @@ def main() -> int:
             return
         timer.setInterval(5000 if reading.plugged else 15000)
         if messages:
-            say("\n".join(messages))
+            say("\n".join(messages), "alert")
 
     def set_sleep(asleep: bool) -> None:
         tino.set_sleeping(asleep)
@@ -118,12 +126,13 @@ def main() -> int:
     visibility.triggered.connect(toggle_visibility)
     sleep.toggled.connect(set_sleep)
 
-    tray = QSystemTrayIcon(QIcon(draw_tino(False)), app)
+    tray = QSystemTrayIcon(QIcon(draw_tino()), app)
     tray.setToolTip("TeddyBird")
     tray.setContextMenu(menu)
     tray.show()
 
     tino.show()
+    tino.react("happy", 3000)  # a short hello
     read_system()  # the first CPU value is meaningless, so discard it
     timer.start(5000)
     if detect.isChecked():

@@ -1,7 +1,7 @@
 """The floating TiNo window."""
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPixmap, QPolygonF
 from PySide6.QtWidgets import QMenu, QWidget
 
@@ -9,9 +9,10 @@ SIZE = 128
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "mascot"
 
 
-def draw_tino(sleeping: bool) -> QPixmap:
+def draw_tino(state: str = "idle") -> QPixmap:
     """Use the real artwork if present, otherwise draw a simple placeholder."""
-    image = QPixmap(str(ASSETS / ("sleeping.png" if sleeping else "idle.png")))
+    sleeping = state == "sleeping"
+    image = QPixmap(str(ASSETS / f"{state}.png"))
     if not image.isNull():
         return image.scaled(SIZE, SIZE, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
@@ -51,12 +52,32 @@ class TiNo(QWidget):
         self.setFixedSize(SIZE, SIZE)
         self.menu = menu
         self._drag_offset: QPoint | None = None
-        self.set_sleeping(False)
+        self._asleep = False
+        self._revert = QTimer(self, singleShot=True)
+        self._revert.timeout.connect(self._rest)
+        self._rest()
         area = QGuiApplication.primaryScreen().availableGeometry()
         self.move(area.right() - SIZE - 24, area.bottom() - SIZE - 24)
 
     def set_sleeping(self, sleeping: bool) -> None:
-        self._pixmap = draw_tino(sleeping)
+        self._asleep = sleeping
+        self._revert.stop()
+        self._rest()
+
+    def react(self, state: str, milliseconds: int = 8000) -> None:
+        """Show an expression for a while (0 = until changed). Ignored while asleep."""
+        if self._asleep:
+            return
+        self._revert.stop()
+        self._show(state)
+        if milliseconds:
+            self._revert.start(milliseconds)
+
+    def _rest(self) -> None:
+        self._show("sleeping" if self._asleep else "idle")
+
+    def _show(self, state: str) -> None:
+        self._pixmap = draw_tino(state)
         self.update()
 
     def paintEvent(self, event) -> None:
