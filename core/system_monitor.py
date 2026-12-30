@@ -8,8 +8,16 @@ from pathlib import Path
 import psutil
 
 DEFAULTS = {"cpu": 85, "cpu_seconds": 30, "memory": 85, "disk": 90,
-            "battery": 20, "cooldown_seconds": 600}
+            "battery": 20, "cooldown_seconds": 600,
+            "break_minutes": 0, "hide_fullscreen": 1}
 SETTINGS = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "TeddyBird" / "settings.json"
+
+
+def save_limits(changes: dict, path: Path = SETTINGS) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps({**load_limits(path), **changes}, indent=2), encoding="utf-8")
+    os.replace(temporary, path)
 
 
 def load_limits(path: Path = SETTINGS) -> dict:

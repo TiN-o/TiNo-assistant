@@ -7,8 +7,10 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from core.activity_detector import ActivityDetector, load_enabled, save_enabled
 from core.fullscreen import is_fullscreen
-from core.system_monitor import Monitor, load_limits, read_system, summary
+from core import startup
+from core.system_monitor import Monitor, load_limits, read_system, save_limits, summary
 from interface.scan_window import DesktopScanner
+from interface.settings_window import SettingsDialog
 from interface.tidy_window import show_tidy, undo_tidy
 from mascot.bird import TiNo, draw_tino
 from mascot.speech_bubble import SpeechBubble
@@ -81,7 +83,7 @@ def main() -> int:
 
     def check_fullscreen() -> None:
         nonlocal stepped_aside
-        busy = is_fullscreen(int(tino.winId()))
+        busy = bool(monitor.limits["hide_fullscreen"]) and is_fullscreen(int(tino.winId()))
         if busy == stepped_aside:
             return
         stepped_aside = busy
@@ -101,6 +103,42 @@ def main() -> int:
             tray.showMessage("TiNo", text)
 
     timer = QTimer(app)
+    break_timer = QTimer(app)
+
+    def deliver(text: str, mood: str) -> None:
+        """Speak now, or hold the message until full screen ends."""
+        if stepped_aside:
+            held.append(text)
+        else:
+            say(text, mood)
+
+    def restart_break_timer() -> None:
+        break_timer.stop()
+        minutes = monitor.limits["break_minutes"]
+        if minutes >= 1 and not sleep.isChecked():
+            break_timer.start(int(min(minutes, 240) * 60_000))
+
+    def open_settings() -> None:
+        settings_action.setEnabled(False)
+        dialog = SettingsDialog(monitor.limits)
+        try:
+            if dialog.exec():
+                monitor.limits = {**monitor.limits, **dialog.values()}
+                restart_break_timer()
+                check_fullscreen()
+                try:
+                    save_limits(dialog.values())
+                    if dialog.startup.isChecked() != startup.is_enabled():
+                        startup.set_enabled(dialog.startup.isChecked())
+                except OSError:
+                    log.exception("Could not save settings")
+                    say("I couldn't save all your settings.", "alert")
+        finally:
+            settings_action.setEnabled(True)
+
+    settings_action = menu.addAction("Settings...", open_settings)
+    menu.insertAction(visibility, settings_action)
+    break_timer.timeout.connect(lambda: deliver("Time for a short break. Stretch a little!", "happy"))
 
     def poll() -> None:
         try:
@@ -111,19 +149,18 @@ def main() -> int:
             return
         timer.setInterval(5000 if reading.plugged else 15000)
         if messages:
-            if stepped_aside:
-                held.extend(messages)
-            else:
-                say("\n".join(messages), "alert")
+            deliver("\n".join(messages), "alert")
 
     def set_sleep(asleep: bool) -> None:
         tino.set_sleeping(asleep)
         if asleep:
             timer.stop()
             detector.stop()
+            break_timer.stop()
             bubble.hide()
         else:
             timer.start()
+            restart_break_timer()
             if detect.isChecked():
                 detector.start()
 
@@ -164,6 +201,7 @@ def main() -> int:
     read_system()  # the first CPU value is meaningless, so discard it
     timer.start(5000)
     screen_timer.start(2000)
+    restart_break_timer()
     if detect.isChecked():
         detector.start()
     log.info("TeddyBird started")

@@ -34,3 +34,13 @@ def test_settings_override_and_bad_file(tmp_path):
     assert load_limits(path) == {**DEFAULTS, "memory": 92}
     path.write_text("not json")
     assert load_limits(path) == DEFAULTS
+
+
+def test_save_keeps_other_settings(tmp_path):
+    from core.system_monitor import save_limits
+
+    path = tmp_path / "settings.json"
+    path.write_text('{"cooldown_seconds": 99}')
+    save_limits({"memory": 91, "break_minutes": 30}, path)
+    saved = load_limits(path)
+    assert (saved["memory"], saved["break_minutes"], saved["cooldown_seconds"]) == (91, 30, 99)
