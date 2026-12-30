@@ -25,3 +25,6 @@ Windows 11, 8 GB RAM, TiNo idle for 60 seconds, run from source:
 ## Performance (Phase 2)
 TiNo idle: CPU 0.06%, memory 64.5 MB. Memory limit: 80 MB.
 Disk reading is space used, not disk activity.
+
+## Current performance
+TiNo idle: CPU 0.01%, memory 67.7 MB. Memory limit: 80 MB.
