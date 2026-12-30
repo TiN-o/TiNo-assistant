@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from core.activity_detector import ActivityDetector, load_enabled, save_enabled
 from core.system_monitor import Monitor, load_limits, read_system, summary
+from interface.scan_window import DesktopScanner
 from mascot.bird import TiNo, draw_tino
 from mascot.speech_bubble import SpeechBubble
 from utils.logger import setup_logging
@@ -32,6 +33,9 @@ def main() -> int:
     detect = menu.addAction("Detect apps")
     detect.setCheckable(True)
     detect.setChecked(load_enabled())
+    scanner = DesktopScanner(app)
+    menu.addAction("Scan Desktop", scanner.start)
+    app.aboutToQuit.connect(scanner.stop)
     visibility = menu.addAction("Hide TiNo")
     sleep = menu.addAction("Sleep")
     sleep.setCheckable(True)

@@ -4,3 +4,4 @@
 - Phase 1 foundation: floating mascot, menu, tray, logging.
 - Phase 2: CPU, memory, disk and battery alerts, speech bubble, readings menu.
 - Phase 3: foreground app detection (memory only) with an off switch.
+- Phase 4 (part 1): read-only Desktop scan with duplicate detection.
