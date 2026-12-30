@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 from core.activity_detector import ActivityDetector, load_enabled, save_enabled
 from core.system_monitor import Monitor, load_limits, read_system, summary
 from interface.scan_window import DesktopScanner
+from interface.tidy_window import show_tidy, undo_tidy
 from mascot.bird import TiNo, draw_tino
 from mascot.speech_bubble import SpeechBubble
 from utils.logger import setup_logging
@@ -36,6 +37,19 @@ def main() -> int:
     scanner = DesktopScanner(app)
     menu.addAction("Scan Desktop", scanner.start)
     app.aboutToQuit.connect(scanner.stop)
+    tidy_actions = []
+
+    def run_alone(task) -> None:  # one tidy or undo window at a time
+        for action in tidy_actions:
+            action.setEnabled(False)
+        try:
+            task()
+        finally:
+            for action in tidy_actions:
+                action.setEnabled(True)
+
+    tidy_actions.append(menu.addAction("Tidy Desktop...", lambda: run_alone(show_tidy)))
+    tidy_actions.append(menu.addAction("Undo last tidy", lambda: run_alone(undo_tidy)))
     visibility = menu.addAction("Hide TiNo")
     sleep = menu.addAction("Sleep")
     sleep.setCheckable(True)
