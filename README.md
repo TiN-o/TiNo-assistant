@@ -16,3 +16,8 @@ Add `idle.png` and `sleeping.png` to `assets/mascot/` to replace the drawn place
 ## Known limitations
 No system monitoring or app detection yet. Position is not remembered.
 TiNo does not yet step aside for full-screen apps. Logs: `%LOCALAPPDATA%\TeddyBird`.
+
+## Performance baseline (Phase 1)
+Windows 11, 8 GB RAM, TiNo idle for 60 seconds, run from source:
+- CPU: 0.00%
+- Memory (working set): 59.0 MB
