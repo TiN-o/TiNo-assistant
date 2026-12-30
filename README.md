@@ -21,3 +21,7 @@ TiNo does not yet step aside for full-screen apps. Logs: `%LOCALAPPDATA%\TeddyBi
 Windows 11, 8 GB RAM, TiNo idle for 60 seconds, run from source:
 - CPU: 0.00%
 - Memory (working set): 59.0 MB
+
+## Performance (Phase 2)
+TiNo idle: CPU 0.06%, memory 64.5 MB. Memory limit: 80 MB.
+Disk reading is space used, not disk activity.
